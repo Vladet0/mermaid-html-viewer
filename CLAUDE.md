@@ -21,9 +21,20 @@ npm ci              # install exactly what the lockfile pins
 npm start           # serve ./content on http://localhost:3000
 npm run dev         # same, restarting on changes
 npm start -- --file ./doc.md --port 4000
+npm test            # node:test, no extra packages
 ```
 
-There is no test suite, linter, or CI build. Check changes by running the app.
+`.github/workflows/test.yml` runs the tests on Ubuntu, macOS, Windows, and Debian. The tests do not cover the browser, so check changes to `src/public/` or `mermaid` by opening a document.
+
+## Portability
+
+The app must work on macOS, Windows, and Ubuntu/Debian.
+
+- Build paths with `node:path`, never by joining strings with `/`. Only URLs always use `/`.
+- Keep npm scripts free of shell syntax (`VAR=x`, `rm`, `&&` chains with Unix tools).
+- Expect CRLF line endings and byte order marks in Markdown files. Read them through `readMarkdownFile`.
+- File errors have different codes per system. Map them in `src/sources/readMarkdownFile.js`.
+- Tests write only to `os.tmpdir()`, and skip permission checks on Windows and as root.
 
 ## How rendering works
 
@@ -46,4 +57,4 @@ Markdown is untrusted input.
 - Dependabot opens the update PRs (`.github/dependabot.yml`). Routine updates wait 3 days after release, majors 14. Security fixes do not wait.
 - `mermaid.min.js` contains its own copies of DOMPurify and KaTeX. Updating those in `package-lock.json` clears the alert but does not change what the browser runs; only a newer `mermaid` does.
 - Review Mermaid majors separately, since they can change diagram syntax.
-- After an update, run `npm audit`, then open a document with several diagram types and confirm they all draw.
+- After an update, run `npm audit` and `npm test`, then open a document with several diagram types and confirm they all draw.

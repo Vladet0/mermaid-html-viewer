@@ -91,6 +91,20 @@ md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
   return defaultFence(tokens, idx, options, env, slf);
 };
 
+// markdown-it writes column alignment as an inline style, which the sanitizer
+// strips. Use the align attribute, which it allows.
+function renderAlignedCell(tokens, idx, options, _env, slf) {
+  const token = tokens[idx];
+  const alignment = /^text-align:(left|center|right)$/u.exec(token.attrGet("style") ?? "");
+  if (alignment) {
+    token.attrs = [["align", alignment[1]]];
+  }
+  return slf.renderToken(tokens, idx, options);
+}
+
+md.renderer.rules.th_open = renderAlignedCell;
+md.renderer.rules.td_open = renderAlignedCell;
+
 export function renderMarkdown(markdown) {
   return md.render(markdown.replaceAll("\r\n", "\n").replaceAll("\r", "\n"));
 }

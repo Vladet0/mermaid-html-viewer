@@ -38,6 +38,7 @@ export function sanitizeRenderedHtml(html) {
     allowedAttributes: {
       a: ["href", "title", "rel"],
       img: ["src", "alt", "title"],
+      ol: ["start"],
       th: ["align"],
       td: ["align"],
       code: ["class"],

@@ -22,9 +22,6 @@ function mermaidConfig() {
 }
 
 function loadMermaid() {
-  if (window.mermaid) {
-    return Promise.resolve(window.mermaid);
-  }
   if (!mermaidLoader) {
     mermaidLoader = new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -33,7 +30,10 @@ function loadMermaid() {
         window.mermaid.initialize(mermaidConfig());
         resolve(window.mermaid);
       };
-      script.onerror = () => reject(new Error("Could not load the Mermaid library"));
+      script.onerror = () => {
+        mermaidLoader = null;
+        reject(new Error("Could not load the Mermaid library"));
+      };
       document.head.appendChild(script);
     });
   }

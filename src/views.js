@@ -1,7 +1,7 @@
 import { escapeHtml } from "./html.js";
 
 // title and pathLabel must already be HTML-escaped by the caller.
-function layout({ title, body, pathLabel = "", scripts = "" }) {
+function layout({ title, body, pathLabel = "" }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,7 +22,6 @@ function layout({ title, body, pathLabel = "", scripts = "" }) {
   <div class="drop-overlay" id="drop-overlay" hidden>
     <p>Drop a Markdown file to preview it</p>
   </div>
-  ${scripts}
   <script src="/js/viewer.js"></script>
 </body>
 </html>`;
@@ -34,7 +33,6 @@ export function renderDocumentPage({ title, pathLabel, html }) {
     title,
     pathLabel,
     body: `<article class="markdown-body">${html}</article>`,
-    scripts: `<script src="/vendor/mermaid.min.js"></script>`,
   });
 }
 

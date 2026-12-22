@@ -9,7 +9,7 @@ import { sanitizeRenderedHtml } from "./render/sanitize.js";
 import { createMarkdownSource } from "./sources/createSource.js";
 import { renderDocumentPage, renderErrorPage, renderIndexPage } from "./views.js";
 
-const mermaidDist = path.join(APP_ROOT, "node_modules/mermaid/dist/mermaid.min.js");
+const mermaidDist = path.join(APP_ROOT, "node_modules/mermaid/dist");
 const MAX_DROPPED_FILE_SIZE = "2mb";
 
 function splatToPath(value) {
@@ -51,6 +51,27 @@ function sendDocument(res, { markdown, fallbackTitle, pathLabel }) {
       html,
     }),
   );
+}
+
+/** Turn any error into the status and message that are safe to show. */
+function describeError(error) {
+  if (error.type === "entity.too.large") {
+    return {
+      status: 413,
+      message: `File is too large to preview (limit ${MAX_DROPPED_FILE_SIZE})`,
+    };
+  }
+  if (error instanceof AppError) {
+    return { status: error.status, message: error.message };
+  }
+  // Express and body-parser mark malformed requests with a 4xx status.
+  if (error.status >= 400 && error.status < 500) {
+    return { status: error.status, message: "The request could not be processed." };
+  }
+  return {
+    status: 500,
+    message: "An unexpected error occurred while rendering this document.",
+  };
 }
 
 function sendRateLimited(req, res, _next, options) {
@@ -95,7 +116,8 @@ export function createApp(appConfig = config) {
   app.use("/js", express.static(path.join(APP_ROOT, "src/public/js"), { index: false }));
   app.get("/vendor/mermaid.min.js", readLimiter, (_req, res) => {
     res.type("application/javascript");
-    res.sendFile(mermaidDist);
+    // With `root`, a dot folder in the install path (~/.apps/...) is not refused.
+    res.sendFile("mermaid.min.js", { root: mermaidDist });
   });
 
   if (appConfig.singleFile) {
@@ -162,16 +184,13 @@ export function createApp(appConfig = config) {
     res.status(404).type("html").send(renderErrorPage({ status: 404, message: "Page not found" }));
   });
 
-  app.use((error, req, res, _next) => {
-    const tooLarge = error.type === "entity.too.large";
-    const expected = tooLarge || error instanceof AppError;
-    const status = tooLarge ? 413 : error instanceof AppError ? error.status : 500;
-    const message = tooLarge
-      ? `File is too large to preview (limit ${MAX_DROPPED_FILE_SIZE})`
-      : expected
-        ? error.message
-        : "An unexpected error occurred while rendering this document.";
-    if (!expected) {
+  app.use((error, req, res, next) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+    const { status, message } = describeError(error);
+    if (status >= 500) {
       console.error(error);
     }
     if (req.path === "/render") {
