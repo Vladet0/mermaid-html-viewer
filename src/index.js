@@ -14,7 +14,7 @@ if (config.help) {
   process.exit(0);
 }
 
-if (config.singleFile && !fs.existsSync(config.singleFile)) {
+if (config.singleFile && !fs.statSync(config.singleFile, { throwIfNoEntry: false })?.isFile()) {
   console.error(`File not found: ${config.singleFile}`);
   process.exit(1);
 }
@@ -35,6 +35,10 @@ const server = app.listen(config.port, config.host, () => {
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
     console.error(`Port ${config.port} is already in use. Try --port <other port>.`);
+    process.exit(1);
+  }
+  if (error.code === "EACCES") {
+    console.error(`Not allowed to use port ${config.port}. Try --port <other port>.`);
     process.exit(1);
   }
   throw error;

@@ -50,19 +50,27 @@ src/
     createSource.js              Source factory
     singleFileSource.js          Single file given on the command line
     localSource.js               Read files from the content directory
+    readMarkdownFile.js          Shared file reading and error handling
   public/
     css/document.css
     js/viewer.js                 Mermaid rendering + drag and drop preview
+test/                            Tests, run with npm test
 Dockerfile
 .env.example
 ```
 
 ## Run locally
 
-Requires Node.js 20+.
+Works on macOS, Windows, and Ubuntu/Debian. Requires Node.js 20.19 or newer; Node.js 24 is recommended.
+
+| System | Install Node.js |
+| --- | --- |
+| macOS | `brew install node`, or the installer from [nodejs.org](https://nodejs.org) |
+| Windows | `winget install OpenJS.NodeJS.LTS`, or the installer from [nodejs.org](https://nodejs.org) |
+| Ubuntu/Debian | [NodeSource](https://github.com/nodesource/distributions) or [nvm](https://github.com/nvm-sh/nvm). The `nodejs` package in Ubuntu 24.04 and Debian 12 is version 18, which is too old |
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
@@ -84,6 +92,8 @@ node src/index.js --file ~/notes/system.md --port 4000
 npm start -- --file ../some-repo/docs/overview.md
 ```
 
+On Windows, write the full path or use `%USERPROFILE%` (Command Prompt) or `$HOME` (PowerShell) instead of `~`. Put quotes around paths with spaces. If PowerShell drops the options after `npm start --`, use the `node src/index.js` form, which works everywhere.
+
 Paths are resolved from the current working directory. The file is re-read on every request, so saving it and refreshing the browser shows the latest version.
 
 All options (`node src/index.js --help`):
@@ -99,7 +109,7 @@ All options (`node src/index.js --help`):
 
 `content/` ships empty. Any Markdown placed under `content/{repository}/{branch}/...` is listed on the start page and served at the matching `/docs/...` URL.
 
-Optional environment variables (see `.env.example`):
+Optional settings. Copy `.env.example` to `.env` and edit it, which works the same on every system, or set them as environment variables, which take priority:
 
 ```text
 PORT=3000
@@ -114,6 +124,8 @@ docker build -t markdown-mermaid-viewer .
 docker run --rm -p 3000:3000 markdown-mermaid-viewer
 ```
 
+The commands below work in macOS and Linux shells and in PowerShell. In Command Prompt, replace `$PWD` with `%cd%`.
+
 Mount a folder of documents if needed:
 
 ```bash
@@ -123,9 +135,16 @@ docker run --rm -p 3000:3000 -v "$PWD/content:/app/content" markdown-mermaid-vie
 Or render one mounted file:
 
 ```bash
-docker run --rm -p 3000:3000 -v "$PWD/architecture.md:/doc.md:ro" \
-  markdown-mermaid-viewer node src/index.js --file /doc.md
+docker run --rm -p 3000:3000 -v "$PWD/architecture.md:/doc.md:ro" markdown-mermaid-viewer node src/index.js --file /doc.md
 ```
+
+## Tests
+
+```bash
+npm test
+```
+
+GitHub Actions runs the same tests on macOS, Windows, Ubuntu, and Debian for every pull request.
 
 ## Security
 

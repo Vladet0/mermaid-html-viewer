@@ -18,6 +18,14 @@ Examples:
   npm start -- --file ./architecture.md
 `;
 
+export function parsePort(value, name) {
+  const port = /^\d+$/u.test(value) ? Number(value) : Number.NaN;
+  if (!(port >= 1 && port <= 65535)) {
+    throw new AppError(400, `${name} requires a number between 1 and 65535`);
+  }
+  return port;
+}
+
 function takeValue(name, inline, rest) {
   const value = inline ?? rest.shift();
   if (value === undefined || value.startsWith("-")) {
@@ -49,10 +57,7 @@ export function parseArgs(argv) {
         break;
       case "-p":
       case "--port":
-        options.port = Number.parseInt(takeValue(flag, inline, rest), 10);
-        if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) {
-          throw new AppError(400, "Option --port requires a number between 1 and 65535");
-        }
+        options.port = parsePort(takeValue(flag, inline, rest), "Option --port");
         break;
       default:
         if (flag.startsWith("-")) {

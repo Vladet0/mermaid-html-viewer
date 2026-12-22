@@ -1,17 +1,26 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { AppError } from "../errors.js";
+import { isAccessDenied, readMarkdownFile } from "./readMarkdownFile.js";
 
 function assertSafeSegment(segment, label) {
-  if (!segment || segment === "." || segment === ".." || segment.includes("\0")) {
+  // path.sep also covers encoded backslashes, which separate folders on Windows.
+  if (
+    !segment ||
+    segment === "." ||
+    segment === ".." ||
+    segment.includes("\0") ||
+    segment.includes(path.sep)
+  ) {
     throw new AppError(400, `Invalid ${label}`);
   }
 }
 
 function resolveInsideRoot(root, ...parts) {
   const resolved = path.resolve(root, ...parts);
-  const normalizedRoot = path.resolve(root);
-  if (resolved !== normalizedRoot && !resolved.startsWith(normalizedRoot + path.sep)) {
+  // path.relative also handles roots like "/" and "C:\\", and Windows letter case.
+  const relative = path.relative(root, resolved);
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     throw new AppError(400, "Invalid path");
   }
   return resolved;
@@ -45,15 +54,8 @@ export class LocalMarkdownSource {
       throw new AppError(400, "Only Markdown (.md) files can be viewed");
     }
 
-    try {
-      const markdown = await fs.readFile(absolutePath, "utf8");
-      return { markdown, location: absolutePath };
-    } catch (error) {
-      if (error && error.code === "ENOENT") {
-        throw new AppError(404, "Markdown file not found");
-      }
-      throw error;
-    }
+    const markdown = await readMarkdownFile(absolutePath);
+    return { markdown, location: absolutePath };
   }
 
   async list() {
@@ -69,6 +71,10 @@ async function walk(root, current, files) {
     entries = await fs.readdir(current, { withFileTypes: true });
   } catch (error) {
     if (error && error.code === "ENOENT") {
+      return;
+    }
+    // Skip protected folders such as lost+found or System Volume Information.
+    if (current !== root && isAccessDenied(error)) {
       return;
     }
     throw error;

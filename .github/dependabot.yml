@@ -1,11 +1,11 @@
 # Dependabot for markdown-mermaid-viewer
 #
-# This repo has two manifests at the root:
+# This repo has two manifests at the root, plus the CI workflow:
 #   package.json / package-lock.json  →  npm
 #   Dockerfile (FROM node:20-alpine)  →  docker
+#   .github/workflows/                →  github-actions
 #
-# There are no GitHub Actions workflows, no private registries, and no
-# devDependencies. Security updates are not delayed by cooldown.
+# There are no private registries and no devDependencies. Security updates are not delayed by cooldown.
 
 version: 2
 
@@ -36,6 +36,24 @@ updates:
           - patch
     # Mermaid majors stay ungrouped. A major bump can change diagram syntax
     # (gitGraph, flowchart comments) and should be reviewed on its own.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: docker
     directory: /
